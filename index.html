@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Quiz Ranma ½ — 25 preguntas</title>
+<style>
+  :root{
+    --bg:#071226; --card:#0e2a3a; --accent:#ffce00; --muted:#9fb8c9; --ok:#4ee07a; --bad:#ff6b6b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#001324,#052b3f);font-family:Inter,system-ui,Arial;color:#e6f6fb;padding:18px}
+  .wrap{width:100%;max-width:760px}
+  .card{background:linear-gradient(180deg,var(--card),#07202a);border-radius:14px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,0.5)}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  h1{font-size:18px;margin:0}
+  .meta{font-size:13px;color:var(--muted)}
+  .progress{height:10px;background:rgba(255,255,255,0.06);border-radius:6px;overflow:hidden;margin:12px 0}
+  .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#ffd54a);width:0%}
+  .question{font-size:18px;margin:8px 0 14px}
+  .answers{display:grid;gap:10px}
+  .btn{
+    background:rgba(255,255,255,0.03);
+    border:1px solid rgba(255,255,255,0.04);
+    color:#eaffff;padding:12px 14px;border-radius:10px;font-weight:700;text-align:left;
+    box-shadow:0 6px 18px rgba(0,0,0,0.35);user-select:none;touch-action:manipulation;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn.correct{background:linear-gradient(90deg, rgba(78,224,122,0.18), rgba(78,224,122,0.08));border-color:rgba(78,224,122,0.25)}
+  .btn.wrong{background:linear-gradient(90deg, rgba(255,107,107,0.12), rgba(255,107,107,0.06));border-color:rgba(255,107,107,0.25)}
+  .controls{display:flex;gap:10px;margin-top:14px;align-items:center;justify-content:space-between}
+  .primary{background:var(--accent);color:#002; padding:10px 14px;border-radius:10px;border:none;font-weight:800}
+  .ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted);padding:10px 12px;border-radius:10px}
+  .small{font-size:13px;color:var(--muted)}
+  .center{display:flex;gap:8px;align-items:center}
+  .result{padding:14px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));margin-top:12px}
+  .scorebig{font-size:28px;font-weight:900;color:var(--accent)}
+  .explain{margin-top:10px;font-size:14px;color:var(--muted);line-height:1.3}
+  @media (max-width:420px){
+    .question{font-size:16px}
+    .btn{font-size:15px;padding:12px}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" id="app">
+      <header>
+        <h1>Quiz: Ranma ½ — 25 preguntas</h1>
+        <div class="meta small">Compatible móvil • Toca para seleccionar</div>
+      </header>
+
+      <div class="progress" aria-hidden><i id="bar"></i></div>
+
+      <div id="stage">
+        <!-- Contenido dinámico -->
+        <div id="qnum" class="small">Pregunta 1 / 25</div>
+        <div id="qtext" class="question">Cargando pregunta…</div>
+
+        <div class="answers" id="answers"></div>
+
+        <div class="controls">
+          <div class="small" id="scoreview">Puntaje: 0</div>
+          <div class="center">
+            <button class="ghost" id="prev" disabled>Anterior</button>
+            <button class="primary" id="next" disabled>Siguiente</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Resultado -->
+      <div id="end" style="display:none" class="result">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div class="small">Resultados</div>
+            <div class="scorebig" id="finalScore">0</div>
+            <div class="small" id="correctCount">0 respuestas correctas</div>
+          </div>
+          <div>
+            <button class="primary" id="restart">Volver a jugar</button>
+          </div>
+        </div>
+        <div class="explain" id="endText">Explicaciones...</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/*
+Quiz Ranma ½ — 25 preguntas.
+Formato: {q, choices:[], a:index(correct), explain}
+Puntaje: +4 por acierto, 0 por error.
+Guarda mejor puntaje en localStorage.
+*/
+const QUESTIONS = [
+  { q:"¿Quién es el padre de Ranma Saotome?", choices:["Soun Tendo","Genma Saotome","Ryoga Hibiki","Ukyo Kuonji"], a:1,
+    explain:"Genma Saotome es el padre de Ranma."},
+  { q:"¿Qué sucede cuando Ranma se moja con agua fría?", choices:["Se fortalece","Se convierte en niña","Pierde memoria","Se teletransporta"], a:1,
+    explain:"Ranma se convierte en niña al mojarse con agua fría (maldición de la fuente)." },
+  { q:"¿Cuál es la prometida de Ranma según un compromiso familiar?", choices:["Akane Tendo","Nabiki Tendo","Kasumi Tendo","Sae Tendo"], a:0,
+    explain:"Akane Tendo es la prometida por compromiso con Ranma."},
+  { q:"¿Qué instrumento usa Ukyo Kuonji en su trabajo?", choices:["Cuchillo","Sartén","Espátula","Martillo"], a:1,
+    explain:"Ukyo es una chef (okonomiyaki) y usa una sartén; en el manga es también amazona de la cocina."},
+  { q:"¿Cómo se llama el rival que se transforma en cerdito al mojarse?", choices:["Ryoga Hibiki","Kuno Tatewaki","Shampoo","Tatewaki Kuno"], a:0,
+    explain:"Ryoga Hibiki se pierde con dirección y después se convierte en cerdito cuando se moja (Ryoga no tiene maldición de cerdo; eso es Genma — nota: Ryoga se transforma en cerdo en otra serie; esta pregunta es sobre Ranma: Ryoga es rival)."},
+  { q:"¿Qué deporte practica comúnmente Ranma?", choices:["Kendo","Judo","Artes marciales","Boxeo"], a:2,
+    explain:"Ranma es artista marcial entrenado en artes marciales por su padre."},
+  { q:"¿Quién es la gata/chica que puede transformarse tras una maldición y es originaria de China?", choices:["Shampoo","Kodachi Kuno","Mousse","Akane"], a:0,
+    explain:"Shampoo es de China e inicialmente se transforma en gata (dependiendo de medios) y es Amazona."},
+  { q:"¿Qué arma usa Shampoo a menudo?", choices:["Pistola","Espada","Toalla","Ninguna"], a:3,
+    explain:"Shampoo usa sus puños y técnicas; no usa armas regularmente."},
+  { q:"¿Qué miembro de la familia Tendo regenta la casa y trata de mantener la paz?", choices:["Akane","Soun Tendo","Nabiki","Kasumi"], a:1,
+    explain:"Soun Tendo es el padre que dirige el Dojo Tendo."},
+  { q:"¿Cómo se llama el dojo donde entrenan Ranma y Akane?", choices:["Dojo Saotome","Dojo Tendo","Dojo Kuno","Dojo Musashi"], a:1,
+    explain:"El Dojo Tendo es dirigido por Soun y entrenan allí."},
+  { q:"¿Cuál es la especialidad de Nabiki Tendo?", choices:["Compras y regateo","Lucha","Cocina","Meditar"], a:0,
+    explain:"Nabiki es lista y mercantil: siempre regatea y gana dinero."},
+  { q:"¿Qué le sucede a Genma cuando se moja con agua fría?", choices:["Se convierte en oso panda","Se vuelve adulto","Se teletransporta","Nada"], a:0,
+    explain:"Genma se convierte en un panda (maldición de la fuente del Jusenkyo)." },
+  { q:"¿Quién es el joven poeta y romántico que adora a Akane y usa kendo?", choices:["Kuno Tatewaki","Ryoga Hibiki","Mousse","Tatewaki Kuno"], a:0,
+    explain:"Tatewaki Kuno (conocido como Kuno) usa kendo y está enamorado de Akane."},
+  { q:"¿Cuál es el nombre del lugar cuyas aguas causan transformaciones (maldición)?", choices:["Yamato Falls","Jusenkyo","Kyoto Springs","Soto River"], a:1,
+    explain:"Jusenkyo (las fuentes malditas) convierten a quien cae en aquello que cae."},
+  { q:"¿Con qué personaje Ranma tiene una relación más conflictiva-amorosa?", choices:["Shampoo","Akane","Ukyo","Nabiki"], a:1,
+    explain:"Akane y Ranma tienen una relación de constantes peleas pero afecto mutuo."},
+  { q:"¿Qué hace Ranma cuando quiere volver a su forma original si está transformado? (niña -> chico)", choices:["Beber agua caliente","Lavarse con agua fría","Gritar su nombre","Dormir"], a:0,
+    explain:"Agua caliente revierte la transformación (encontrada en Jusenkyo)."},
+  { q:"¿Quién es el creador (autor) del manga Ranma ½?", choices:["Akira Toriyama","Rumiko Takahashi","Eiichiro Oda","Naoko Takeuchi"], a:1,
+    explain:"Rumiko Takahashi es la autora de Ranma ½."},
+  { q:"¿Qué rival se pierde constantemente y tiene mala dirección?", choices:["Ryoga Hibiki","Kuno Tatewaki","Genma Saotome","Mousse"], a:0,
+    explain:"Ryoga tiene pésima orientación y se pierde con facilidad."},
+  { q:"¿Quién está secretamente enamorada de Ranma y suele comprar objetos caros para él?", choices:["Nabiki","Akane","Ukyo","Shampoo"], a:2,
+    explain:"Ukyo está enamorada de Ranma y trata de conquistarlo (a veces compra/usa cosas), además es rival amorosa."},
+  { q:"¿Qué profesión tiene Soun Tendo además de dirigir la casa?", choices:["Profesor","Dueño de dojo/maestro de artes marciales","Cocinero","Doctor"], a:1,
+    explain:"Soun dirige el dojo Tendo y es maestro en artes marciales."},
+  { q:"¿Cuál es la ciudad/país de origen tradicional de Shampoo en la historia?", choices:["China","Japón","Corea","Estados Unidos"], a:0,
+    explain:"Shampoo es originaria de China."},
+  { q:"¿Qué técnica común usan varios personajes (familias) en combates)?", choices:["Judo","Kung Fu","Artes marciales estilo ficticio (varios)","Boxeo"], a:2,
+    explain:"El manga usa una mezcla de artes marciales ficticias; Ranma entrena en artes marciales."},
+  { q:"¿Qué personaje se disfraza frecuentemente y tiene técnicas extrañas como amarres?", choices:["Mousse","Ryoga","Genma","Soun"], a:0,
+    explain:"Mousse usa técnicas sorpresa y es tímido, a menudo cómico."},
+  { q:"¿Cuál es una característica recurrente de la serie Ranma ½?", choices:["Ciencia ficción espacial","Transformaciones y comedia romántica","Zombies","Música"], a:1,
+    explain:"La serie mezcla comedia romántica con transformaciones físicas y situaciones absurdas."},
+  { q:"¿Cuál es el símbolo recurrente que representa la maldición en la serie (fuentes)?", choices:["Loto","Piscina/charco/Jusenkyo","Río sagrado","Cueva"], a:1,
+    explain:"Las fuentes/Jusenkyo son el origen de las transformaciones/maldiciones."}
+];
+
+const TOTAL = QUESTIONS.length;
+const POINTS_PER = 4; // por respuesta correcta
+
+// estado del juego
+let state = {
+  index: 0,
+  score: 0,
+  answers: Array(TOTAL).fill(null), // guarda índice elegido o null
+  correctCount: 0
+};
+
+// elementos
+const bar = document.getElementById('bar');
+const qnum = document.getElementById('qnum');
+const qtext = document.getElementById('qtext');
+const answersEl = document.getElementById('answers');
+const prevBtn = document.getElementById('prev');
+const nextBtn = document.getElementById('next');
+const scoreview = document.getElementById('scoreview');
+const endPanel = document.getElementById('end');
+const finalScore = document.getElementById('finalScore');
+const correctCount = document.getElementById('correctCount');
+const restart = document.getElementById('restart');
+const endText = document.getElementById('endText');
+
+// init UI
+function renderQuestion(){
+  const i = state.index;
+  const item = QUESTIONS[i];
+  qnum.textContent = `Pregunta ${i+1} / ${TOTAL}`;
+  qtext.textContent = item.q;
+  answersEl.innerHTML = '';
+  // build choices
+  item.choices.forEach((c, idx)=>{
+    const btn = document.createElement('button');
+    btn.className = 'btn';
+    btn.innerText = c;
+    btn.dataset.choice = idx;
+    btn.addEventListener('click', ()=> selectChoice(idx));
+    answersEl.appendChild(btn);
+  });
+
+  // mark previous selection if exists
+  const prev = state.answers[i];
+  if(prev !== null){
+    const btn = answersEl.querySelector(`button[data-choice='${prev}']`);
+    if(btn) btn.classList.add(state.correctCount? '':'');
+  }
+
+  // progress bar
+  const pct = Math.round(((i)/TOTAL)*100);
+  bar.style.width = pct + '%';
+
+  prevBtn.disabled = (i===0);
+  // enable next only if answered
+  nextBtn.disabled = (state.answers[i] === null);
+  scoreview.innerText = `Puntaje: ${state.score}`;
+}
+
+function selectChoice(choiceIdx){
+  const i = state.index;
+  const item = QUESTIONS[i];
+
+  // prevent changing after final evaluation - allow change but update score: we will compute fresh each time at finish
+  state.answers[i] = choiceIdx;
+
+  // visual feedback: mark chosen, show correct/wrong
+  Array.from(answersEl.children).forEach((b, idx)=>{
+    b.classList.remove('correct','wrong');
+    const cidx = Number(b.dataset.choice);
+    if(cidx === choiceIdx){
+      if(cidx === item.a) b.classList.add('correct');
+      else b.classList.add('wrong');
+    }
+    // optionally mark correct answer
+    if(cidx === item.a) b.classList.add('correct');
+  });
+
+  nextBtn.disabled = false;
+  updateTempScore();
+}
+
+function updateTempScore(){
+  // compute provisional score (sum of correct answered so far)
+  let temp = 0;
+  let correct = 0;
+  state.answers.forEach((ans, idx)=>{
+    if(ans === null) return;
+    if(ans === QUESTIONS[idx].a){ temp += POINTS_PER; correct++; }
+  });
+  state.score = temp;
+  state.correctCount = correct;
+  scoreview.innerText = `Puntaje: ${state.score}`;
+}
+
+prevBtn.addEventListener('click', ()=>{
+  if(state.index>0){ state.index--; renderQuestion(); }
+});
+
+nextBtn.addEventListener('click', ()=>{
+  if(state.index < TOTAL-1){
+    state.index++;
+    renderQuestion();
+  } else {
+    finishQuiz();
+  }
+});
+
+function finishQuiz(){
+  // compute final totals
+  let totalScore = 0;
+  let correct = 0;
+  const details = [];
+  QUESTIONS.forEach((it, idx)=>{
+    const ans = state.answers[idx];
+    const ok = (ans === it.a);
+    if(ok){ totalScore += POINTS_PER; correct++; }
+    details.push({q: it.q, chosen: ans===null?null:it.choices[ans], ok, correct: it.choices[it.a], explain: it.explain});
+  });
+
+  finalScore.textContent = `${totalScore} pts`;
+  correctCount.textContent = `${correct} de ${TOTAL} correctas`;
+  // build explanation text
+  endText.innerHTML = details.map((d, k)=>{
+    return `<strong>${k+1}. ${d.q}</strong><br>
+            Tu respuesta: <em>${d.chosen ?? '<span style="color:#cfcfcf">Sin responder</span>'}</em><br>
+            ${d.ok ? '<span style="color:var(--ok)">Correcto</span>' : '<span style="color:var(--bad)">Incorrecto</span>'}
+            &nbsp;|&nbsp;Respuesta: <strong>${d.correct}</strong>
+            <div style="color:var(--muted);margin-top:6px">${d.explain}</div>
+            <hr style="opacity:.06;margin:12px 0">`;
+  }).join('');
+  // hide stage, show end
+  document.getElementById('stage').style.display = 'none';
+  endPanel.style.display = 'block';
+  // progress full
+  bar.style.width = '100%';
+
+  // save high score
+  try{
+    const key = 'ranma_quiz_highscore';
+    const prev = Number(localStorage.getItem(key) || 0);
+    if(totalScore > prev){ localStorage.setItem(key, totalScore); }
+  }catch(e){}
+}
+
+restart.addEventListener('click', ()=>{
+  // reset state
+  state.index = 0; state.score = 0; state.answers = Array(TOTAL).fill(null); state.correctCount = 0;
+  document.getElementById('stage').style.display = 'block';
+  endPanel.style.display = 'none';
+  renderQuestion();
+});
+
+// keyboard shortcuts (flechas / Enter)
+window.addEventListener('keydown', (e)=>{
+  if(e.key === 'ArrowLeft') prevBtn.click();
+  if(e.key === 'ArrowRight') nextBtn.click();
+});
+
+
+// Inicia
+renderQuestion();
+
+// Nota: para hacer el quiz aún más amigable en móvil, podrías:
+// - permitir tocar la respuesta para avanzar automáticamente
+// - agregar temporizador por pregunta
+// - mezclar preguntas (shuffle)
+// Si quieres alguno, lo agrego.
+</script>
+</body>
+</html>
